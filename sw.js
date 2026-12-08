@@ -1,7 +1,7 @@
 /* 安全衛生工作守則 — Service Worker（離線快取）
  * 更新內容後請變更 VERSION（可執行 tools/bump-version.py 自動計算），
  * 員工手機連網開啟時就會下載新版並提示「立即套用」。 */
-var VERSION = "49554a46cf";
+var VERSION = "f1d21bfe22";
 var CACHE = 'safety-rules-' + VERSION;
 var ASSETS = [
   './',

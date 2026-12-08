@@ -6,7 +6,7 @@ window.__startSafetyApp = function () {
 
   var DATA = window.SAFETY_DATA;
   var CFG = window.SAFETY_CONFIG || {};
-  var APP_VERSION = '1.0.0';
+  var APP_VERSION = '1.1.0';
   var STORE_KEY = 'sh-app-v1';
   var $view = document.getElementById('view');
   var $title = document.getElementById('appbar-title');
@@ -67,6 +67,17 @@ window.__startSafetyApp = function () {
   });
   UNITS.forEach(function (id, i) { NODES[id].index = i; });
 
+  /* 2026 法令修訂：條文 -> 修訂項目 */
+  var REV = DATA.revisions || null;
+  var REV_BY_UNIT = {}, REV_MAP = {};
+  if (REV) REV.items.forEach(function (r) {
+    REV_MAP[r.id] = r;
+    r.units.forEach(function (u) { (REV_BY_UNIT[u] = REV_BY_UNIT[u] || []).push(r); });
+  });
+  var REV_MARK = /^@rev:(?:(\d{4})-(\d{2})-(\d{2}):)?/;
+  function plain(t) { return String(t).replace(REV_MARK, ''); }
+  function unitIsNew(id) { var n = NODES[id]; return !!(n && n.node.new); }
+
   function unitLabel(id) {
     var n = NODES[id]; if (!n) return '';
     if (n.kind === 'item') return n.node.title;
@@ -81,12 +92,12 @@ window.__startSafetyApp = function () {
 
   /* ---------------- 職務 ---------------- */
   var ROLES = [
-    { id: 'driver', name: '運務員／司機', icon: 'truck', ids: ['c3', 'c1-s12', 'c1-s6-i3', 'c1-s3-i7', 'c1-s10-i2'] },
-    { id: 'station', name: '加油站人員', icon: 'fuel', ids: ['c2', 'c1-s8', 'c1-s7'] },
-    { id: 'mechanic', name: '修護／檢驗技工', icon: 'wrench', ids: ['c1-s4-i2', 'c1-s4-i3', 'c1-s4-i4', 'c1-s4-i5', 'c1-s4-i6', 'c1-s4-i7', 'c1-s4-i8', 'c1-s4-i9', 'c1-s4-i10', 'c1-s4-i11', 'c1-s4-i12', 'c1-s4-i13', 'c1-s4-i16', 'c1-s3-i3', 'c1-s3-i4', 'c1-s9'] },
-    { id: 'warehouse', name: '倉儲物流', icon: 'box', ids: ['c1-s4-i1', 'c1-s4-i11', 'c1-s4-i14', 'c1-s4-i15', 'c1-s4-i18', 'c1-s4-i19', 'c1-s4-i20', 'c1-s11-i4', 'c1-s3-i5'] },
+    { id: 'driver', name: '運務員／司機', icon: 'truck', ids: ['c3', 'c1-s12', 'c1-s6-i3', 'c1-s3-i7', 'c1-s10-i2', 'c1-s4-i24'] },
+    { id: 'station', name: '加油站人員', icon: 'fuel', ids: ['c2', 'c1-s8', 'c1-s7', 'c1-s4-i24', 'c1-s1-i4'] },
+    { id: 'mechanic', name: '修護／檢驗技工', icon: 'wrench', ids: ['c1-s4-i2', 'c1-s4-i3', 'c1-s4-i4', 'c1-s4-i5', 'c1-s4-i6', 'c1-s4-i7', 'c1-s4-i8', 'c1-s4-i9', 'c1-s4-i10', 'c1-s4-i11', 'c1-s4-i12', 'c1-s4-i13', 'c1-s4-i16', 'c1-s3-i3', 'c1-s3-i4', 'c1-s9', 'c1-s4-i25'] },
+    { id: 'warehouse', name: '倉儲物流', icon: 'box', ids: ['c1-s4-i1', 'c1-s4-i11', 'c1-s4-i14', 'c1-s4-i15', 'c1-s4-i18', 'c1-s4-i19', 'c1-s4-i20', 'c1-s11-i4', 'c1-s3-i5', 'c1-s4-i24', 'c1-s4-i25'] },
     { id: 'office', name: '行政／辦公室', icon: 'office', ids: ['c1-s3-i1', 'c1-s4-i21', 'c1-s4-i22', 'c1-s4-i23', 'c1-s6', 'c1-s11', 'c1-s13'] },
-    { id: 'manager', name: '主管／安衛人員', icon: 'badge', ids: ['c1-s1', 'c1-s2', 'c1-s5', 'c1-s10', 'c1-s11-i1', 'c1-s6-i2'] }
+    { id: 'manager', name: '主管／安衛人員', icon: 'badge', ids: ['c1-s0', 'c1-s1', 'c1-s2', 'c1-s5', 'c1-s10', 'c1-s11-i2', 'c1-s14', 'c1-s11-i1', 'c1-s6-i2'] }
   ];
   function roleById(id) { for (var i = 0; i < ROLES.length; i++) if (ROLES[i].id === id) return ROLES[i]; return null; }
   function expandUnits(ids) {
@@ -102,7 +113,7 @@ window.__startSafetyApp = function () {
   var NUM = /(\d+(?:\.\d+)?(?:[~～-]\d+(?:\.\d+)?)?\s?(?:公里\/小時|公里|公尺|公分|毫米|mm|分鐘|小時|秒|分貝|℃|%|﹪|公升|磅|kg|km|次|人|週|個月|年))/g;
 
   function inline(text, q) {
-    var h = esc(text);
+    var h = esc(text).replace(/〔待確認([^〕]*)〕/g, '<span class="tbd">待確認$1</span>');
     if (state.highlight) {
       h = h.replace(KW, '<span class="kw">$1</span>').replace(NUM, '<span class="num">$1</span>');
     }
@@ -120,6 +131,13 @@ window.__startSafetyApp = function () {
   }
 
   function parseBlock(t) {
+    var rm = String(t).match(REV_MARK);
+    if (rm) {
+      var b = parseBlock(t.slice(rm[0].length));
+      b.rev = true;
+      if (rm[1]) b.eff = rm[1] + '/' + (+rm[2]) + '/' + (+rm[3]);
+      return b;
+    }
     var m;
     if (t.indexOf('@img:') === 0) { var p = t.slice(5).split('|'); return { type: 'img', src: p[0], cap: p[1] || '' }; }
     if (t.indexOf('@flow:') === 0) return { type: 'flow', key: t.slice(6) };
@@ -139,6 +157,8 @@ window.__startSafetyApp = function () {
     var q = opts.q;
     return blocks.map(function (raw, i) {
       var b = parseBlock(raw);
+      var rvc = b.rev ? ' rv' : '';
+      var eff = b.eff ? ' <span class="eff">' + b.eff + ' 起施行</span>' : '';
       switch (b.type) {
         case 'img':
           var src = imgSrc(b.src);
@@ -148,13 +168,13 @@ window.__startSafetyApp = function () {
         case 'flow':
           return renderFlow(b.key, { inline: true });
         case 'sub':
-          return '<div class="sub" id="b' + i + '"><span class="n">' + esc(b.n) + '</span><span>' + inline(b.text, q) + '</span></div>';
+          return '<div class="sub' + rvc + '" id="b' + i + '"><span class="n">' + esc(b.n) + '</span><span>' + inline(b.text, q) + eff + '</span></div>';
         case 'sub2':
-          return '<div class="sub2">' + esc(b.text) + '</div>';
+          return '<div class="sub2' + rvc + '">' + esc(b.text) + '</div>';
         case 'l1': case 'l2': case 'l3':
-          return '<div class="b ' + b.type + '" id="b' + i + '"><span class="n">' + esc(b.n) + '</span><span class="x">' + inline(b.text, q) + '</span></div>';
+          return '<div class="b ' + b.type + rvc + '" id="b' + i + '"><span class="n">' + esc(b.n) + '</span><span class="x">' + inline(b.text, q) + eff + '</span></div>';
         default:
-          return '<p class="p' + (i === 0 ? ' lead' : '') + '" id="b' + i + '">' + inline(b.text, q) + '</p>';
+          return '<p class="p' + (i === 0 ? ' lead' : '') + rvc + '" id="b' + i + '">' + inline(b.text, q) + eff + '</p>';
       }
     }).join('');
   }
@@ -164,11 +184,11 @@ window.__startSafetyApp = function () {
     var blocks = NODES[id].node.blocks;
     if (!fromPrefix) return blocks.slice();
     var start = -1;
-    for (var i = 0; i < blocks.length; i++) if (blocks[i].indexOf(fromPrefix) === 0) { start = i; break; }
+    for (var i = 0; i < blocks.length; i++) if (plain(blocks[i]).indexOf(fromPrefix) === 0) { start = i; break; }
     if (start < 0) return [];
     var out = [blocks[start]];
     for (var j = start + 1; j < blocks.length; j++) {
-      if (/^\d+\s*\./.test(blocks[j]) && !(opts && opts.through && blocks[j].indexOf(opts.through) === 0)) break;
+      if (/^\d+\s*\./.test(plain(blocks[j])) && !(opts && opts.through && plain(blocks[j]).indexOf(opts.through) === 0)) break;
       out.push(blocks[j]);
     }
     return out;
@@ -309,7 +329,7 @@ window.__startSafetyApp = function () {
     var b = excerpt(it.src, it.from);
     if (it.upto) {
       var all = NODES[it.src].node.blocks, s = all.indexOf(b[0]), e = -1;
-      for (var i = s; i < all.length; i++) if (all[i].indexOf(it.upto) === 0) { e = i; break; }
+      for (var i = s; i < all.length; i++) if (plain(all[i]).indexOf(it.upto) === 0) { e = i; break; }
       b = all.slice(s, e < 0 ? undefined : e);
     }
     return b;
@@ -323,7 +343,7 @@ window.__startSafetyApp = function () {
     units.forEach(function (u) {
       NODES[u].node.blocks.forEach(function (t) {
         var b = parseBlock(t);
-        if ((b.type === 'l1' || b.type === 'l2') && b.text.length >= 14 && b.text.length <= 90 && !/請依|請參照|依照「|如下|下列|如第|：$/.test(b.text)) pool.push({ u: u, t: b.text });
+        if ((b.type === 'l1' || b.type === 'l2') && b.text.length >= 14 && b.text.length <= 90 && !/請依|請參照|依照「|如下|下列|如第|待確認|：$/.test(b.text)) pool.push({ u: u, t: b.text });
       });
     });
     return pool;
@@ -378,6 +398,10 @@ window.__startSafetyApp = function () {
         '<button class="btn sm" type="button" data-act="install">安裝</button><button class="icon-btn" type="button" data-act="install-x" aria-label="不再顯示" style="color:var(--text-3)">' + icon('close') + '</button></div>';
     }
 
+    if (REV) {
+      h += '<a class="card rev-banner" href="#/rev"><span class="ico">' + icon('flag2') + '</span><span class="txt"><span class="t">2026 法令修訂：' + REV.items.length + ' 項</span><span class="s">霸凌防治、承攬管理、職災 8 小時通報、罰則等</span></span>' + icon('chev-r') + '</a>';
+    }
+
     if (tip) {
       h += '<section class="card tip"><div class="label">' + icon('bulb') + '今日安全提醒</div>' +
         '<p class="body">' + inline(tip.t) + '</p><div class="foot"><a href="#/r/' + tip.u + '">出處：' + esc(unitPath(tip.u)) + ' ' + esc(unitLabel(tip.u)) + '</a>' +
@@ -410,7 +434,7 @@ window.__startSafetyApp = function () {
     }
     h += '<div class="section-title"><span>公司政策</span></div><div class="card">' +
       rowLink('#/policy', '經營理念與各項政策', '指導原則十二條、安全衛生政策等', 'flag') + '</div>';
-    h += '<p class="muted small" style="text-align:center;margin-top:18px">' + esc(DATA.meta.versionLabel) + '・' + esc(DATA.meta.filing) + '</p>';
+    h += '<p class="muted small" style="text-align:center;margin-top:18px">' + esc(DATA.meta.versionLabel) + (DATA.meta.baseVersion ? '（原 ' + esc(DATA.meta.baseVersion) + '）' : '') + '<br>' + esc(DATA.meta.filing) + '</p>';
     h += '</div>';
     paint(h);
   }
@@ -424,7 +448,8 @@ window.__startSafetyApp = function () {
   /* ---------------- 頁面：目錄 ---------------- */
   function pageToc() {
     setBar({ tab: 'toc', title: '守則目錄' });
-    var h = '<div class="stack"><div class="card">' + rowLink('#/policy', '經營理念與各項政策', '前言・指導原則・七大政策', 'flag') + '</div>';
+    var h = '<div class="stack"><div class="card">' + rowLink('#/policy', '經營理念與各項政策', '前言・指導原則・七大政策', 'flag') +
+      (REV ? rowLink('#/rev', REV.title, REV.items.length + ' 項修訂・對照基準日 ' + REV.basis, 'flag2', 'blue') : '') + '</div>';
     DATA.chapters.forEach(function (c) {
       h += '<a class="card ch-card ' + c.id + '" href="#/toc/' + c.id + '"><span class="ico">' + icon(c.icon) + '</span><span><span class="no">' + c.no + '</span><br><span class="t">' + esc(c.title) + '</span><br><span class="n">' + c.sections.length + ' 節</span></span>' + icon('chev-r') + '</a>';
     });
@@ -439,13 +464,14 @@ window.__startSafetyApp = function () {
     var h = '<div class="ch-head ' + c.id + '"><div class="no">' + c.no + '</div><h1>' + esc(c.title) + '</h1><div class="meta">共 ' + c.sections.length + ' 節・原守則第 ' + c.page + ' 頁起</div></div>';
     c.sections.forEach(function (s) {
       if (!s.items.length) {
-        h += '<a class="card sec-link" href="#/r/' + s.id + '"><span class="no">' + s.no + '</span><span class="t">' + esc(s.title) + '</span>' + icon('chev-r') + '</a>';
+        h += '<a class="card sec-link" href="#/r/' + s.id + '"><span class="no">' + s.no + '</span><span class="t">' + esc(s.title) + (s.new ? ' <span class="new-tag">新增</span>' : REV_BY_UNIT[s.id] ? ' <span class="new-tag rv">修訂</span>' : '') + '</span>' + icon('chev-r') + '</a>';
         return;
       }
-      h += '<details class="sec" id="' + s.id + '"' + (openSec === s.id || c.sections.length <= 2 ? ' open' : '') + '><summary><span class="no">' + s.no + '</span><span class="t">' + esc(s.title) + '</span><span class="cnt">' + s.items.length + ' 項</span>' + icon('chev-d') + '</summary><div class="list">';
+      var secRev = s.items.some(function (it) { return it.new || REV_BY_UNIT[it.id]; });
+      h += '<details class="sec" id="' + s.id + '"' + (openSec === s.id || c.sections.length <= 2 ? ' open' : '') + '><summary><span class="no">' + s.no + '</span><span class="t">' + esc(s.title) + (secRev ? ' <i class="dot-rv" title="含修訂條文"></i>' : '') + '</span><span class="cnt">' + s.items.length + ' 項</span>' + icon('chev-d') + '</summary><div class="list">';
       if (s.blocks.length) h += rowLink('#/r/' + s.id + '?intro', '本節說明', '', 'info');
       s.items.forEach(function (it) {
-        h += '<a class="row" href="#/r/' + it.id + '"><span class="no">' + it.no + '</span><span class="txt"><span class="t1" style="display:block">' + esc(it.title) + '</span></span>' + icon('chev-r', 'go') + '</a>';
+        h += '<a class="row" href="#/r/' + it.id + '"><span class="no">' + it.no + '</span><span class="txt"><span class="t1" style="display:block">' + esc(it.title) + (it.new ? ' <span class="new-tag">新增</span>' : REV_BY_UNIT[it.id] ? ' <span class="new-tag rv">修訂</span>' : '') + '</span></span>' + icon('chev-r', 'go') + '</a>';
       });
       h += '</div></details>';
     });
@@ -469,7 +495,8 @@ window.__startSafetyApp = function () {
     var crumbs = '<nav class="crumbs" aria-label="位置"><a href="#/toc/' + info.ch.id + '">' + info.ch.no + ' ' + esc(info.ch.short) + '</a>';
     if (info.kind === 'item') crumbs += icon('chev-r') + '<a href="#/toc/' + info.ch.id + '/' + info.sec.id + '">' + info.sec.no + ' ' + esc(info.sec.title) + '</a>';
     crumbs += '</nav>';
-    var h = crumbs + '<header class="doc-head"><span class="no">' + (info.kind === 'item' ? info.sec.no + ' ' + n.no : n.no) + '</span><h1>' + esc(n.title) + '</h1><div class="page">原守則第 ' + n.page + ' 頁</div></header>';
+    var h = crumbs + '<header class="doc-head"><span class="no">' + (info.kind === 'item' ? info.sec.no + ' ' + n.no : n.no) + '</span><h1>' + esc(n.title) + '</h1><div class="page">' + (n.page ? '原守則第 ' + n.page + ' 頁' : '2026 年法令修訂新增') + '</div></header>';
+    h += revNote(id);
     h += '<article class="card doc">' + renderBlocks(n.blocks, { q: q && q !== '__intro' ? q : '' }) + '</article>';
 
     if (info.unit) {
@@ -487,6 +514,53 @@ window.__startSafetyApp = function () {
       var m = $view.querySelector('mark');
       if (m) setTimeout(function () { m.scrollIntoView({ block: 'center' }); }, 60);
     }
+  }
+
+  function revNote(id) {
+    var rs = REV_BY_UNIT[id];
+    if (!rs) return '';
+    return '<aside class="rev-note"><div class="rn-h">' + icon('info') + '2026 法令修訂</div>' +
+      '<p>本則依現行法令修訂，<span class="rv-key">藍色標記</span>為修訂或新增之條文。</p><ul>' +
+      rs.map(function (r) { return '<li><a href="#/rev/' + r.id + '">' + esc(r.title) + '</a></li>'; }).join('') + '</ul></aside>';
+  }
+
+  /* ---------------- 頁面：法令修訂說明 ---------------- */
+  function pageRev(openId) {
+    if (!REV) return pageNotFound();
+    setBar({ tab: 'toc', title: '法令修訂說明', back: true });
+    var h = '<header class="doc-head"><span class="no">' + esc(DATA.meta.versionLabel) + '</span><h1>' + esc(REV.title) + '</h1><div class="page">對照基準日：' + esc(REV.basis) + '・原版本：' + esc(DATA.meta.baseVersion || '') + '</div></header>';
+    h += '<div class="card card-pad rev-intro"><p>' + esc(REV.summary) + '</p><p class="rev-status">' + icon('info') + '<span>' + esc(REV.status) + '</span></p>' +
+      '<div class="rev-legend"><span><i class="lg-rv"></i>修訂或新增條文</span><span><span class="eff">2027/1/1 起施行</span>尚未施行</span><span><span class="tbd">待確認</span>定稿前填入</span></div></div>';
+    REV.groups.forEach(function (g) {
+      var items = REV.items.filter(function (r) { return r.kind === g.kind; });
+      if (!items.length) return;
+      h += '<div class="section-title"><span>' + esc(g.title) + '</span><span class="cnt">' + items.length + ' 項</span></div>';
+      items.forEach(function (r) {
+        h += '<details class="card rev-item k-' + r.kind + '" id="' + r.id + '"' + (openId === r.id ? ' open' : '') + '><summary>' +
+          '<span class="ri-no">' + r.no + '</span><span class="ri-t"><span class="t">' + esc(r.title) + '</span><span class="tags"><span class="tag">' + esc(r.status) + '</span><span class="tag p-' + (r.priority === '最高' ? 'hi' : r.priority === '高' ? 'md' : 'lo') + '">優先：' + esc(r.priority) + '</span></span></span>' + icon('chev-d') + '</summary>' +
+          '<dl class="ri-body"><dt>原守則</dt><dd>' + esc(r.old) + '</dd><dt>法令依據</dt><dd>' + esc(r.law) + '</dd><dt>本次修訂</dt><dd>' + esc(r.change) + '</dd>' +
+          (r.note ? '<dt>注意</dt><dd>' + esc(r.note) + '</dd>' : '') + '</dl><div class="list">' +
+          r.units.map(function (u) { return rowLink('#/r/' + u, unitLabel(u), unitPath(u), NODES[u].ch.icon); }).join('') + '</div></details>';
+      });
+    });
+    // 待確認：自動彙整
+    var tbd = [];
+    UNITS.forEach(function (u) {
+      NODES[u].node.blocks.forEach(function (t) {
+        var m = plain(t).match(/〔待確認：?([^〕]*)〕/g);
+        if (m) m.forEach(function (x) { tbd.push({ u: u, t: x.replace(/^〔待確認：?|〕$/g, '') }); });
+      });
+    });
+    h += '<div class="section-title"><span>定稿前待確認事項</span></div><div class="card card-pad"><ol class="fixes">' +
+      REV.pending.map(function (x) { return '<li><b>' + esc(x.t) + '</b>：' + esc(x.d) + '</li>'; }).join('') + '</ol></div>';
+    if (tbd.length) {
+      h += '<div class="section-title"><span>條文中的待確認欄位</span><span class="cnt">' + tbd.length + ' 處</span></div><div class="card"><div class="list">' +
+        tbd.map(function (x) { return rowLink('#/r/' + x.u, x.t, unitPath(x.u) + ' ' + unitLabel(x.u), 'info', 'amber'); }).join('') + '</div></div>';
+    }
+    h += '<div class="section-title"><span>修訂與報備程序</span></div><div class="card card-pad"><ol class="fixes">' +
+      REV.process.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ol></div>';
+    paint(h);
+    if (openId) { var el = document.getElementById(openId); if (el) { el.scrollIntoView({ block: 'start' }); window.scrollBy(0, -70); } }
   }
 
   /* ---------------- 頁面：政策 ---------------- */
@@ -571,6 +645,7 @@ window.__startSafetyApp = function () {
       var n = NODES[u];
       SEARCH_INDEX.push({ u: u, t: n.node.title, n: norm(n.node.title), title: true });
       n.node.blocks.forEach(function (t, i) {
+        t = plain(t);
         if (t.charAt(0) === '@') {
           if (t.indexOf('@img:') === 0) { var cap = t.split('|')[1] || ''; SEARCH_INDEX.push({ u: u, t: cap, n: norm(cap), i: i }); }
           return;
@@ -584,7 +659,7 @@ window.__startSafetyApp = function () {
       SEARCH_INDEX.push({ flow: k, t: text, n: norm(text) });
     });
   }
-  var SUGGEST = ['酒測', '血壓', '滅火器', '堆高機', 'CPR', '中暑', '爆胎', '局限空間', '危險品', '颱風', '安全帽', '靜電'];
+  var SUGGEST = ['酒測', '血壓', '滅火器', '堆高機', 'CPR', '中暑', '霸凌', '承攬', '局限空間', '危險品', '颱風', '安全帽'];
 
   function pageSearch(q) {
     setBar({ tab: 'search', title: '搜尋守則' });
@@ -720,12 +795,14 @@ window.__startSafetyApp = function () {
     setBar({ tab: 'me', title: '關於本守則', back: true });
     var m = DATA.meta;
     var h = '<div class="card card-pad"><h2 style="font-size:1.2rem">' + esc(m.docTitle) + '</h2><p class="muted small" style="margin-top:2px">' + esc(m.company) + '</p>' +
-      '<dl class="kv" style="margin-top:12px"><dt>版本</dt><dd>' + esc(m.versionLabel) + '</dd><dt>備查</dt><dd>' + esc(m.filing) + '</dd><dt>日期</dt><dd>' + esc(m.filedDate) + '</dd><dt>App</dt><dd>' + APP_VERSION + '</dd></dl></div>';
+      '<dl class="kv" style="margin-top:12px"><dt>版本</dt><dd>' + esc(m.versionLabel) + '</dd>' + (m.baseVersion ? '<dt>原版本</dt><dd>' + esc(m.baseVersion) + '</dd>' : '') + '<dt>備查</dt><dd>' + esc(m.filing) + '（' + esc(m.filedDate) + '）</dd>' +
+      (m.revisedBasis ? '<dt>法令基準</dt><dd>' + esc(m.revisedBasis) + '</dd>' : '') + '<dt>App</dt><dd>' + APP_VERSION + '</dd></dl></div>';
     h += '<div class="section-title"><span>使用須知</span></div><div class="card card-pad small" style="color:var(--text-2)">' +
-      '<p>本 App 內容依公司《安全衛生工作守則》原文數位化，條文未經改寫。如與公司正式公告之紙本或最新版本不一致，以公司正式公告為準。</p>' +
+      (REV ? '<p>本 App 內容依公司《安全衛生工作守則》' + esc(m.baseVersion) + '原文數位化，並依 ' + esc(m.revisedBasis) + ' 之現行法令修訂 ' + REV.items.length + ' 項（<a href="#/rev">查看修訂說明</a>）；修訂條文以藍色標記。' + esc(REV.status) + '如與公司正式公告之版本不一致，以公司正式公告為準。</p>'
+        : '<p>本 App 內容依公司《安全衛生工作守則》原文數位化，條文未經改寫。如與公司正式公告之紙本或最新版本不一致，以公司正式公告為準。</p>') +
       '<p style="margin-top:8px">流程圖已改繪為手機易讀的步驟式流程，內容與原流程圖相同；「重點字詞標示」僅為閱讀輔助。</p>' +
       '<p style="margin-top:8px">「我的職務」、書籤、我的緊急電話等設定只儲存在本手機，不會上傳。</p></div>';
-    h += '<div class="section-title"><span>數位化校訂說明</span></div><div class="card card-pad"><p class="small muted">以下為轉檔時修正的排版問題（未更動條文內容）：</p><ol class="fixes">' +
+    h += '<div class="section-title"><span>數位化校訂說明</span></div><div class="card card-pad"><p class="small muted">以下為轉檔時修正的排版問題（不涉及法令修訂）：</p><ol class="fixes">' +
       DATA.fixes.map(function (f) { return '<li>' + esc(f) + '</li>'; }).join('') + '<li>各處跨頁斷行已接回原句；流程圖改為互動式步驟。</li></ol></div>';
     h += '<div class="section-title"><span>維護</span></div><div class="card"><div class="list">' +
       '<button class="row" type="button" data-act="check-update"><span class="ico">' + icon('refresh') + '</span><span class="txt"><span class="t1" style="display:block">檢查更新</span><span class="t2" style="display:block">連網時會自動檢查新版本</span></span></button>' +
@@ -894,6 +971,7 @@ window.__startSafetyApp = function () {
       case 'me': pageMe(); break;
       case 'contacts': pageContacts(); break;
       case 'about': pageAbout(); break;
+      case 'rev': pageRev(seg[1]); break;
       default: pageNotFound();
     }
     if (keepScroll === true) window.scrollTo(0, scrollY);
