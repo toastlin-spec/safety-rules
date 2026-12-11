@@ -6,7 +6,7 @@ window.__startSafetyApp = function () {
 
   var DATA = window.SAFETY_DATA;
   var CFG = window.SAFETY_CONFIG || {};
-  var APP_VERSION = '1.1.0';
+  var APP_VERSION = '1.1.1';
   var STORE_KEY = 'sh-app-v1';
   var $view = document.getElementById('view');
   var $title = document.getElementById('appbar-title');
@@ -605,6 +605,7 @@ window.__startSafetyApp = function () {
     });
     h += '<button type="button" class="call add" data-act="add-contact">' + icon('plus') + '新增我的緊急電話（如值班調度）</button></div>';
     h += '<div class="card first-rule">' + icon('info') + '<div><b>事故發生時</b>運務員應先確認自身安全無虞時，再以電話通報所屬值班調度人員。<a href="#/r/c3-s6-i1" class="small" style="display:block;margin-top:2px">出處：第三章第六節第一項</a></div></div>';
+    h += aedCard();
     SOS.forEach(function (g) {
       h += '<div class="section-title"><span>' + esc(g.group) + '</span></div><div class="sos-grid">';
       g.items.forEach(function (it) {
@@ -628,6 +629,7 @@ window.__startSafetyApp = function () {
     } else {
       var src = NODES[it.src];
       h += '<div class="sos-detail-head"><span class="ico">' + icon(sosIcon(it)) + '</span><div><h1>' + esc(title) + '</h1><div class="muted small">' + esc(unitPath(it.src)) + '</div></div></div>';
+      if (it.key === 'cpr') h += aedCard();
       h += '<article class="card doc">' + renderBlocks(sosBlocks(it)) + '</article>';
       h += '<a class="f-src" href="#/r/' + it.src + '">' + icon('book') + '查看完整原文：' + esc(src.node.title) + '</a>';
     }
@@ -636,6 +638,11 @@ window.__startSafetyApp = function () {
       return '<a class="btn ' + (x.tone === 'red' ? 'red' : '') + '" href="' + telHref(x.number) + '">' + icon('phone') + esc(x.label.split('・')[0]) + ' ' + esc(x.number) + '</a>';
     }).join('') + '</div></div>';
     paint(h);
+  }
+
+  var AED_URL = 'https://tw-aed.mohw.gov.tw/';
+  function aedCard() {
+    return '<a class="card aed-link" href="' + AED_URL + '" target="_blank" rel="noopener"><span class="ico">' + icon('heart') + '</span><span class="txt"><span class="t">查詢附近 AED</span><span class="s">衛福部公共場所 AED 急救資訊網・需連網</span></span>' + icon('chev-r') + '</a>';
   }
 
   /* ---------------- 頁面：搜尋 ---------------- */
