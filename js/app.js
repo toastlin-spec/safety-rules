@@ -70,6 +70,7 @@ window.__startSafetyApp = function () {
   /* 2026 法令修訂：條文 -> 修訂項目 */
   var REV = DATA.revisions || null;
   var REV_BY_UNIT = {}, REV_MAP = {};
+  var REV_N = REV ? REV.items.filter(function (r) { return r.kind !== 'co'; }).length : 0;
   if (REV) REV.items.forEach(function (r) {
     REV_MAP[r.id] = r;
     r.units.forEach(function (u) { (REV_BY_UNIT[u] = REV_BY_UNIT[u] || []).push(r); });
@@ -276,7 +277,7 @@ window.__startSafetyApp = function () {
       { key: 'transport-rule', title: '運輸事故通報原則', sub: '先確認自身安全再通報', icon: 'phone', src: 'c3-s6-i1' }
     ] },
     { group: '急救', tone: 'red', items: [
-      { key: 'cpr', title: '心肺復甦術 CPR', sub: '叫叫 C-A-B', icon: 'heart', src: 'c1-s7-i9' },
+      { key: 'cpr', title: '心肺復甦術 CPR', sub: '叫叫CD・不需口對口', icon: 'heart', src: 'c1-s7-i9' },
       { key: 'aid', title: '急救一般原則', sub: '撥 119、確認環境安全', icon: 'aid', src: 'c1-s7-i1' },
       { key: 'burn', title: '灼傷急救', sub: '沖、脫、泡、蓋、送', icon: 'fire', src: 'c1-s7-i2' },
       { key: 'shock-e', title: '觸電急救', sub: '先斷電、勿直接碰觸', icon: 'bolt', src: 'c1-s7-i3' },
@@ -399,7 +400,7 @@ window.__startSafetyApp = function () {
     }
 
     if (REV) {
-      h += '<a class="card rev-banner" href="#/rev"><span class="ico">' + icon('flag2') + '</span><span class="txt"><span class="t">2026 法令修訂：' + REV.items.length + ' 項</span><span class="s">霸凌防治、承攬管理、職災 8 小時通報、罰則等</span></span>' + icon('chev-r') + '</a>';
+      h += '<a class="card rev-banner" href="#/rev"><span class="ico">' + icon('flag2') + '</span><span class="txt"><span class="t">2026 法令修訂：' + REV_N + ' 項＋公司補充 ' + (REV.items.length - REV_N) + ' 項</span><span class="s">霸凌防治、職災 8 小時通報、CPR 叫叫CD 等</span></span>' + icon('chev-r') + '</a>';
     }
 
     if (tip) {
@@ -449,7 +450,7 @@ window.__startSafetyApp = function () {
   function pageToc() {
     setBar({ tab: 'toc', title: '守則目錄' });
     var h = '<div class="stack"><div class="card">' + rowLink('#/policy', '經營理念與各項政策', '前言・指導原則・七大政策', 'flag') +
-      (REV ? rowLink('#/rev', REV.title, REV.items.length + ' 項修訂・對照基準日 ' + REV.basis, 'flag2', 'blue') : '') + '</div>';
+      (REV ? rowLink('#/rev', REV.title, REV_N + ' 項修訂・對照基準日 ' + REV.basis, 'flag2', 'blue') : '') + '</div>';
     DATA.chapters.forEach(function (c) {
       h += '<a class="card ch-card ' + c.id + '" href="#/toc/' + c.id + '"><span class="ico">' + icon(c.icon) + '</span><span><span class="no">' + c.no + '</span><br><span class="t">' + esc(c.title) + '</span><br><span class="n">' + c.sections.length + ' 節</span></span>' + icon('chev-r') + '</a>';
     });
@@ -798,7 +799,7 @@ window.__startSafetyApp = function () {
       '<dl class="kv" style="margin-top:12px"><dt>版本</dt><dd>' + esc(m.versionLabel) + '</dd>' + (m.baseVersion ? '<dt>原版本</dt><dd>' + esc(m.baseVersion) + '</dd>' : '') + '<dt>備查</dt><dd>' + esc(m.filing) + '（' + esc(m.filedDate) + '）</dd>' +
       (m.revisedBasis ? '<dt>法令基準</dt><dd>' + esc(m.revisedBasis) + '</dd>' : '') + '<dt>App</dt><dd>' + APP_VERSION + '</dd></dl></div>';
     h += '<div class="section-title"><span>使用須知</span></div><div class="card card-pad small" style="color:var(--text-2)">' +
-      (REV ? '<p>本 App 內容依公司《安全衛生工作守則》' + esc(m.baseVersion) + '原文數位化，並依 ' + esc(m.revisedBasis) + ' 之現行法令修訂 ' + REV.items.length + ' 項（<a href="#/rev">查看修訂說明</a>）；修訂條文以藍色標記。' + esc(REV.status) + '如與公司正式公告之版本不一致，以公司正式公告為準。</p>'
+      (REV ? '<p>本 App 內容依公司《安全衛生工作守則》' + esc(m.baseVersion) + '原文數位化，並依 ' + esc(m.revisedBasis) + ' 之現行法令修訂 ' + REV_N + ' 項（<a href="#/rev">查看修訂說明</a>）；修訂條文以藍色標記。' + esc(REV.status) + '如與公司正式公告之版本不一致，以公司正式公告為準。</p>'
         : '<p>本 App 內容依公司《安全衛生工作守則》原文數位化，條文未經改寫。如與公司正式公告之紙本或最新版本不一致，以公司正式公告為準。</p>') +
       '<p style="margin-top:8px">流程圖已改繪為手機易讀的步驟式流程，內容與原流程圖相同；「重點字詞標示」僅為閱讀輔助。</p>' +
       '<p style="margin-top:8px">「我的職務」、書籤、我的緊急電話等設定只儲存在本手機，不會上傳。</p></div>';
